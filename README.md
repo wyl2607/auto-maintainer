@@ -158,7 +158,22 @@ Check whether a PR is ready to merge without merging it:
 auto-maintainer merge-gate --repo wyl2607/esg-research-toolkit --pr 123 --json
 ```
 
-The gate blocks on draft PRs, closed PRs, merge conflicts, failed checks, pending checks, and blocking review decisions.
+The gate requires a non-draft open PR, GitHub's `CLEAN` merge state, and
+at least one successful CI check. Missing, unreadable, or inconsistent check
+results never count as a pass. For an explicit no-results response, the gate
+reports that no checks were reported rather than treating the query as failed.
+
+For this repository, require its `Tests` workflow's `test` job by exact name:
+
+```bash
+auto-maintainer merge-gate --repo wyl2607/auto-maintainer --pr 123 --required-check test --json
+```
+
+Repeat `--required-check` for additional names. An unrelated success or a
+skip cannot satisfy a named requirement. Without an explicit list the gate
+relies on GitHub's reported merge state; it does not discover a repository's
+unconfigured CI expectations. Results are advisory, tied to the observed PR
+head, and do not replace GitHub's branch protections.
 
 Write merge-gate artifacts into a run directory:
 

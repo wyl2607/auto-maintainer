@@ -291,7 +291,9 @@ def render_ci_markdown(config: Config, pr: str, result: dict[str, Any], run_id: 
         "## Failed Checks",
     ]
     failed = result.get("failed_checks") or []
-    if not failed:
+    if result.get("failed_checks") is None and result.get("check_status") in {"unavailable", "not_polled"}:
+        lines.append(f"- Check results: {result['check_status']}")
+    elif not failed:
         lines.append("- None")
     for check in failed:
         lines.append(f"- `{check.get('workflowName') or check.get('name')}` {check.get('detailsUrl') or ''}".rstrip())
