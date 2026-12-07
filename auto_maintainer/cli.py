@@ -96,6 +96,10 @@ def build_parser() -> argparse.ArgumentParser:
     merge_gate = subparsers.add_parser("merge-gate", help="Check whether a PR satisfies read-only merge gates.")
     merge_gate.add_argument("--repo", required=True, help="GitHub repo in OWNER/NAME format.")
     merge_gate.add_argument("--pr", required=True, help="PR number or URL.")
+    merge_gate.add_argument(
+        "--required-check", action="append", default=[], metavar="NAME",
+        help="Require a successful check with this exact name (repeatable).",
+    )
     merge_gate.add_argument("--config", type=Path, help="Optional JSON config file for report output settings.")
     merge_gate.add_argument("--run-id", help="Run ID to write merge-gate report into.")
     merge_gate.add_argument("--write-report", action="store_true", help="Write merge-gate report artifacts.")
@@ -178,7 +182,9 @@ def watch_ci_command(args: argparse.Namespace) -> int:
         print(f"Classification: {result['classification']}")
         if report_path:
             print(f"Report: {report_path}")
-        for check in result["failed_checks"]:
+        if result["failed_checks"] is None:
+            print(f"CI check results: {result['check_status']}")
+        for check in result["failed_checks"] or []:
             print(f"Failed: {check.get('workflowName') or check.get('name')} {check.get('detailsUrl') or ''}")
     return 0 if result["status"] == "passed" else 1
 
@@ -270,7 +276,7 @@ def run_command(args: argparse.Namespace) -> int:
 
 
 def merge_gate_command(args: argparse.Namespace) -> int:
-    result = evaluate_merge_gate(args.repo, args.pr)
+    result = evaluate_merge_gate(args.repo, args.pr, required_checks=tuple(args.required_check))
     report_path = None
     if args.write_report:
         config = load_config(args.config, repo_slug=args.repo)
